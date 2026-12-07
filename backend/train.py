@@ -10,6 +10,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from classifier import landmarks_to_feature_vector
+
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 DATASET_PATH = ROOT_DIR / "dataset" / "gestures.csv"
@@ -26,8 +28,19 @@ def main() -> None:
     if "label" not in dataframe.columns:
         raise ValueError("Dataset must include a 'label' column.")
 
-    features = dataframe.drop(columns=["label"])
+    raw_features = dataframe.drop(columns=["label"])
     labels = dataframe["label"]
+
+    if raw_features.shape[1] != 63:
+        raise ValueError(f"Dataset must contain exactly 63 feature columns. Found {raw_features.shape[1]}.")
+
+    normalized_features = raw_features.apply(
+        lambda row: landmarks_to_feature_vector(row.to_numpy(dtype=float).reshape(21, 3)),
+        axis=1,
+        result_type="expand",
+    )
+    normalized_features.columns = raw_features.columns
+    features = normalized_features
 
     x_train, x_test, y_train, y_test = train_test_split(
         features,
@@ -92,4 +105,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
